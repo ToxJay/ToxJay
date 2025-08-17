@@ -79,7 +79,7 @@ class ReservationCreate(BaseModel):
     email: str = Field(..., pattern=r'^[^@]+@[^@]+\.[^@]+$')
     phone: Optional[str] = Field(None, max_length=20)
     date: date = Field(...)
-    time: str = Field(..., regex=r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
+    time: str = Field(..., pattern=r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
     guests: int = Field(..., ge=1, le=10)
     message: Optional[str] = Field(None, max_length=500)
 
