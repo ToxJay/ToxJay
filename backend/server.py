@@ -8,7 +8,7 @@ from typing import List, Optional
 from datetime import datetime, date
 
 # Import models and database
-from models import *
+from models_simple import *
 from database import DatabaseManager
 from menu_data import ALL_MENU_ITEMS
 
