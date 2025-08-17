@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Badge } from './ui/badge';
-import { Utensils, Wine, Coffee, Soup } from 'lucide-react';
-import { mockData } from '../mock';
+import { Utensils, Wine, Coffee, Soup, Loader } from 'lucide-react';
+import { useToast } from '../hooks/use-toast';
+import API from '../services/api';
 
 const MenuSection = () => {
+  const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState('entrees');
+  const [menuData, setMenuData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const categoryIcons = {
     entrees: <Soup className="w-5 h-5" />,
@@ -21,6 +25,53 @@ const MenuSection = () => {
     desserts: 'Desserts',
     boissons: 'Boissons'
   };
+
+  // Fetch menu data from API
+  useEffect(() => {
+    const fetchMenu = async () => {
+      try {
+        setLoading(true);
+        const data = await API.menu.getMenu();
+        setMenuData(data);
+      } catch (error) {
+        console.error('Error fetching menu:', error);
+        toast({
+          title: "Erreur de chargement",
+          description: "Impossible de charger le menu. Veuillez réessayer.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenu();
+  }, [toast]);
+
+  if (loading) {
+    return (
+      <section id="menu" className="py-20 bg-gradient-to-br from-red-50 via-white to-blue-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <Loader className="animate-spin mx-auto mb-4 w-8 h-8 text-red-600" />
+            <p className="text-gray-600">Chargement du menu...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!menuData) {
+    return (
+      <section id="menu" className="py-20 bg-gradient-to-br from-red-50 via-white to-blue-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-gray-600">Menu non disponible pour le moment.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const MenuCard = ({ item, showCategory = false }) => (
     <Card className="group hover:shadow-lg transition-all duration-300 border-0 bg-white/90 backdrop-blur-sm hover:bg-white h-full">
@@ -47,31 +98,50 @@ const MenuSection = () => {
     </Card>
   );
 
-  const DrinkCategory = ({ category }) => (
-    <div className="mb-8">
-      <h4 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
-        <Wine className="w-5 h-5 mr-2 text-red-600" />
-        {category.categorie}
-      </h4>
-      <div className="grid gap-4">
-        {category.items.map((item, index) => (
-          <Card key={index} className="group hover:shadow-md transition-all duration-300 border-0 bg-white/90 backdrop-blur-sm">
-            <CardContent className="p-4">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <h5 className="font-semibold text-gray-900 mb-1">{item.nom}</h5>
-                  <p className="text-gray-600 text-sm">{item.description}</p>
-                </div>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-700 ml-4 font-semibold whitespace-nowrap">
-                  {item.prix}
-                </Badge>
+  const DrinkCategory = ({ items }) => {
+    // Group drinks by type for better display
+    const vins = items.filter(item => item.ordre_index <= 10);
+    const bieres = items.filter(item => item.order_index >= 11 && item.order_index <= 20);
+    const digestifs = items.filter(item => item.order_index >= 21);
+
+    const categories = [
+      { title: "Vins Portugais", items: vins, icon: <Wine className="w-5 h-5 mr-2 text-red-600" /> },
+      { title: "Bières", items: bieres, icon: <Wine className="w-5 h-5 mr-2 text-blue-600" /> },
+      { title: "Digestifs", items: digestifs, icon: <Wine className="w-5 h-5 mr-2 text-green-600" /> }
+    ];
+
+    return (
+      <div className="space-y-8">
+        {categories.map((category, index) => 
+          category.items.length > 0 && (
+            <div key={index} className="mb-8">
+              <h4 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                {category.icon}
+                {category.title}
+              </h4>
+              <div className="grid gap-4">
+                {category.items.map((item, itemIndex) => (
+                  <Card key={itemIndex} className="group hover:shadow-md transition-all duration-300 border-0 bg-white/90 backdrop-blur-sm">
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <h5 className="font-semibold text-gray-900 mb-1">{item.nom}</h5>
+                          <p className="text-gray-600 text-sm">{item.description}</p>
+                        </div>
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-700 ml-4 font-semibold whitespace-nowrap">
+                          {item.prix}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
-            </CardContent>
-          </Card>
-        ))}
+            </div>
+          )
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <section id="menu" className="py-20 bg-gradient-to-br from-red-50 via-white to-blue-50">
@@ -106,7 +176,7 @@ const MenuSection = () => {
           {/* Entrées */}
           <TabsContent value="entrees" className="space-y-8">
             <div className="grid md:grid-cols-2 gap-6">
-              {mockData.menu.entrees.map((item) => (
+              {menuData.entrees?.map((item) => (
                 <MenuCard key={item.id} item={item} />
               ))}
             </div>
@@ -115,7 +185,7 @@ const MenuSection = () => {
           {/* Plats */}
           <TabsContent value="plats" className="space-y-8">
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {mockData.menu.plats.map((item) => (
+              {menuData.plats?.map((item) => (
                 <MenuCard key={item.id} item={item} />
               ))}
             </div>
@@ -124,7 +194,7 @@ const MenuSection = () => {
           {/* Desserts */}
           <TabsContent value="desserts" className="space-y-8">
             <div className="grid md:grid-cols-2 gap-6">
-              {mockData.menu.desserts.map((item) => (
+              {menuData.desserts?.map((item) => (
                 <MenuCard key={item.id} item={item} />
               ))}
             </div>
@@ -133,9 +203,7 @@ const MenuSection = () => {
           {/* Boissons */}
           <TabsContent value="boissons" className="space-y-8">
             <div className="max-w-4xl mx-auto space-y-8">
-              {mockData.menu.boissons.map((category, index) => (
-                <DrinkCategory key={index} category={category} />
-              ))}
+              <DrinkCategory items={menuData.boissons || []} />
             </div>
           </TabsContent>
         </Tabs>

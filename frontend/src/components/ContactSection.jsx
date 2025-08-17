@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { MapPin, Phone, Mail, Clock, Calendar, Users } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Calendar, Users, Loader } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
-import { mockData, mockFunctions } from '../mock';
+import API from '../services/api';
 
 const ContactSection = () => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [restaurantInfo, setRestaurantInfo] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,6 +23,28 @@ const ContactSection = () => {
     guests: '',
     message: ''
   });
+
+  // Fetch restaurant info from API
+  useEffect(() => {
+    const fetchRestaurantInfo = async () => {
+      try {
+        setLoading(true);
+        const data = await API.restaurant.getInfo();
+        setRestaurantInfo(data);
+      } catch (error) {
+        console.error('Error fetching restaurant info:', error);
+        toast({
+          title: "Erreur de chargement",
+          description: "Impossible de charger les informations du restaurant.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRestaurantInfo();
+  }, [toast]);
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({
@@ -34,7 +58,7 @@ const ContactSection = () => {
     setIsSubmitting(true);
     
     try {
-      const result = await mockFunctions.submitReservation(formData);
+      const result = await API.reservation.create(formData);
       if (result.success) {
         toast({
           title: "Réservation confirmée !",
@@ -54,7 +78,7 @@ const ContactSection = () => {
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Une erreur s'est produite. Veuillez réessayer.",
+        description: error.message || "Une erreur s'est produite. Veuillez réessayer.",
         variant: "destructive",
       });
     } finally {
@@ -66,6 +90,31 @@ const ContactSection = () => {
     '12:00', '12:30', '13:00', '13:30', 
     '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'
   ];
+
+  if (loading) {
+    return (
+      <section id="contact" className="py-20 bg-gradient-to-br from-blue-50 via-white to-red-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <Loader className="animate-spin mx-auto mb-4 w-8 h-8 text-red-600" />
+            <p className="text-gray-600">Chargement des informations...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!restaurantInfo) {
+    return (
+      <section id="contact" className="py-20 bg-gradient-to-br from-blue-50 via-white to-red-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-gray-600">Informations non disponibles pour le moment.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="contact" className="py-20 bg-gradient-to-br from-blue-50 via-white to-red-50">
@@ -94,7 +143,7 @@ const ContactSection = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 leading-relaxed">
-                  {mockData.restaurant.address}
+                  {restaurantInfo.address}
                 </p>
               </CardContent>
             </Card>
@@ -107,7 +156,7 @@ const ContactSection = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600 font-medium">{mockData.restaurant.phone}</p>
+                <p className="text-gray-600 font-medium">{restaurantInfo.phone}</p>
                 <p className="text-sm text-gray-500 mt-2">Réservations recommandées</p>
               </CardContent>
             </Card>
@@ -120,7 +169,7 @@ const ContactSection = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600">{mockData.restaurant.email}</p>
+                <p className="text-gray-600">{restaurantInfo.email}</p>
               </CardContent>
             </Card>
 
@@ -134,7 +183,7 @@ const ContactSection = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 text-sm">
-                  {Object.entries(mockData.openingHours).map(([day, hours]) => (
+                  {Object.entries(restaurantInfo.opening_hours).map(([day, hours]) => (
                     <div key={day} className="flex justify-between">
                       <span className="capitalize font-medium">{day}</span>
                       <span className={hours === 'Fermé' ? 'text-red-200' : 'text-white'}>{hours}</span>
@@ -195,7 +244,7 @@ const ContactSection = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="guests">Nombre de personnes *</Label>
-                      <Select onValueChange={(value) => handleInputChange('guests', value)} required>
+                      <Select onValueChange={(value) => handleInputChange('guests', parseInt(value))} required>
                         <SelectTrigger className="border-gray-300 focus:border-red-500 focus:ring-red-500">
                           <SelectValue placeholder="Sélectionner" />
                         </SelectTrigger>
@@ -282,7 +331,7 @@ const ContactSection = () => {
             <CardContent className="p-0">
               <div className="relative h-96 bg-gray-200">
                 <iframe
-                  src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2551.2!2d5.8778!3d49.5531!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDnCsDMzJzExLjIiTiA1wrA1MiczOC4xIkU!5e0!3m2!1sfr!2slu!4v1234567890!5m2!1sfr!2slu`}
+                  src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2551.2!2d${restaurantInfo.coordinates.lng}!3d${restaurantInfo.coordinates.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z${restaurantInfo.coordinates.lat}N%20${restaurantInfo.coordinates.lng}E!5e0!3m2!1sfr!2slu!4v1234567890!5m2!1sfr!2slu`}
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
