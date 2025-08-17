@@ -30,7 +30,10 @@ class DatabaseManager:
     @staticmethod
     async def create_reservation(reservation_data: ReservationCreate) -> Reservation:
         reservation = Reservation(**reservation_data.dict())
-        await reservations_collection.insert_one(reservation.dict())
+        # Convert date objects to strings for MongoDB storage
+        reservation_dict = reservation.dict()
+        reservation_dict['date'] = reservation.date.isoformat()
+        await reservations_collection.insert_one(reservation_dict)
         logger.info(f"Created reservation {reservation.id} for {reservation.name}")
         return reservation
 
