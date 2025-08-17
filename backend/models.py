@@ -76,7 +76,7 @@ class GalleryItemCreate(BaseModel):
 # Reservation Models
 class ReservationCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=50)
-    email: str = Field(..., regex=r'^[^@]+@[^@]+\.[^@]+$')
+    email: str = Field(..., pattern=r'^[^@]+@[^@]+\.[^@]+$')
     phone: Optional[str] = Field(None, max_length=20)
     date: date = Field(...)
     time: str = Field(..., regex=r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
