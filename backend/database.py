@@ -1,7 +1,7 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from typing import List, Optional, Dict, Any
 import os
-from models import *
+from models_simple import *
 from datetime import datetime, date
 import logging
 
