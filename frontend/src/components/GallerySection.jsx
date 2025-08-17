@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
-import { Camera, X } from 'lucide-react';
-import { mockData } from '../mock';
+import { Camera, Loader } from 'lucide-react';
+import { useToast } from '../hooks/use-toast';
+import API from '../services/api';
 
 const GallerySection = () => {
+  const { toast } = useToast();
   const [selectedImage, setSelectedImage] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [galleryData, setGalleryData] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const categories = [
     { id: 'all', label: 'Tout voir' },
@@ -17,9 +21,44 @@ const GallerySection = () => {
     { id: 'ambiance', label: 'Ambiance' }
   ];
 
+  // Fetch gallery data from API
+  useEffect(() => {
+    const fetchGallery = async () => {
+      try {
+        setLoading(true);
+        const data = await API.gallery.getGallery();
+        setGalleryData(data);
+      } catch (error) {
+        console.error('Error fetching gallery:', error);
+        toast({
+          title: "Erreur de chargement",
+          description: "Impossible de charger la galerie. Veuillez réessayer.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGallery();
+  }, [toast]);
+
   const filteredImages = filter === 'all' 
-    ? mockData.gallery 
-    : mockData.gallery.filter(img => img.category === filter);
+    ? galleryData 
+    : galleryData.filter(img => img.category === filter);
+
+  if (loading) {
+    return (
+      <section id="galerie" className="py-20 bg-gray-900 text-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <Loader className="animate-spin mx-auto mb-4 w-8 h-8 text-red-400" />
+            <p className="text-gray-300">Chargement de la galerie...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="galerie" className="py-20 bg-gray-900 text-white relative overflow-hidden">
@@ -61,53 +100,59 @@ const GallerySection = () => {
         </div>
 
         {/* Gallery Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-          {filteredImages.map((image) => (
-            <Dialog key={image.id}>
-              <DialogTrigger asChild>
-                <Card className="group cursor-pointer overflow-hidden border-0 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300 transform hover:scale-105 hover:shadow-2xl">
-                  <CardContent className="p-0 relative">
-                    <div className="aspect-square overflow-hidden">
-                      <img
-                        src={image.src}
-                        alt={image.alt}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <Badge variant="secondary" className="bg-red-600 text-white text-xs">
-                          {categories.find(cat => cat.id === image.category)?.label || 'Photo'}
-                        </Badge>
+        {filteredImages.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {filteredImages.map((image) => (
+              <Dialog key={image.id}>
+                <DialogTrigger asChild>
+                  <Card className="group cursor-pointer overflow-hidden border-0 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300 transform hover:scale-105 hover:shadow-2xl">
+                    <CardContent className="p-0 relative">
+                      <div className="aspect-square overflow-hidden">
+                        <img
+                          src={image.src}
+                          alt={image.alt}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                          loading="lazy"
+                        />
                       </div>
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
-                        <Camera className="w-6 h-6 text-white" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <div className="absolute bottom-4 left-4 right-4">
+                          <Badge variant="secondary" className="bg-red-600 text-white text-xs">
+                            {categories.find(cat => cat.id === image.category)?.label || 'Photo'}
+                          </Badge>
+                        </div>
                       </div>
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                          <Camera className="w-6 h-6 text-white" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl w-full p-0 border-0">
+                  <div className="relative">
+                    <img
+                      src={image.src}
+                      alt={image.alt}
+                      className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+                    />
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-6 rounded-b-lg">
+                      <h3 className="text-white font-semibold text-lg mb-2">{image.alt}</h3>
+                      <Badge className="bg-red-600 text-white">
+                        {categories.find(cat => cat.id === image.category)?.label}
+                      </Badge>
                     </div>
-                  </CardContent>
-                </Card>
-              </DialogTrigger>
-              <DialogContent className="max-w-4xl w-full p-0 border-0">
-                <div className="relative">
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
-                  />
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-6 rounded-b-lg">
-                    <h3 className="text-white font-semibold text-lg mb-2">{image.alt}</h3>
-                    <Badge className="bg-red-600 text-white">
-                      {categories.find(cat => cat.id === image.category)?.label}
-                    </Badge>
                   </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-          ))}
-        </div>
+                </DialogContent>
+              </Dialog>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-400">Aucune image disponible pour cette catégorie.</p>
+          </div>
+        )}
 
         {/* Call to Action */}
         <div className="text-center mt-16">

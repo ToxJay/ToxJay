@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
 
 // Components
 import Header from "./components/Header";
@@ -12,22 +11,21 @@ import GallerySection from "./components/GallerySection";
 import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
 import { Toaster } from "./components/ui/toaster";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+import API from "./services/api";
 
 const Home = () => {
-  const helloWorldApi = async () => {
+  // Health check on app load
+  const healthCheck = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
+      const response = await API.health.check();
+      console.log('API Health Check:', response);
     } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      console.error('API Health Check failed:', e);
     }
   };
 
   useEffect(() => {
-    helloWorldApi();
+    healthCheck();
   }, []);
 
   return (
