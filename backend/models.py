@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, validator, EmailStr
 from typing import List, Optional, Dict, Any
-from datetime import datetime, date, time
+from datetime import datetime, date
 import uuid
 from enum import Enum
 
@@ -76,12 +76,19 @@ class GalleryItemCreate(BaseModel):
 # Reservation Models
 class ReservationCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=50)
-    email: str = Field(..., pattern=r'^[^@]+@[^@]+\.[^@]+$')
+    email: str = Field(...)
     phone: Optional[str] = Field(None, max_length=20)
     date: date = Field(...)
-    time: str = Field(..., pattern=r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
+    time: str = Field(...)
     guests: int = Field(..., ge=1, le=10)
     message: Optional[str] = Field(None, max_length=500)
+
+    @validator('email')
+    def validate_email(cls, v):
+        import re
+        if not re.match(r'^[^@]+@[^@]+\.[^@]+$', v):
+            raise ValueError('Invalid email format')
+        return v
 
     @validator('date')
     def validate_future_date(cls, v):
@@ -91,10 +98,8 @@ class ReservationCreate(BaseModel):
 
     @validator('time')  
     def validate_time_format(cls, v):
-        try:
-            # Parse time to ensure it's valid
-            time.fromisoformat(v + ":00")
-        except ValueError:
+        import re
+        if not re.match(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$', v):
             raise ValueError('Invalid time format. Use HH:MM format')
         return v
 
