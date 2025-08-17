@@ -1,4 +1,4 @@
-from models import MenuItemCreate, MenuCategory
+from models_simple import MenuItemCreate, MenuCategory
 
 # Sample menu data for initialization
 SAMPLE_MENU_ITEMS = [
