@@ -53,6 +53,10 @@ class DatabaseManager:
     async def get_reservation_by_id(reservation_id: str) -> Optional[Reservation]:
         document = await reservations_collection.find_one({"id": reservation_id})
         if document:
+            # Convert date string back to date object if needed
+            if isinstance(document.get('date'), str):
+                from datetime import datetime
+                document['date'] = datetime.fromisoformat(document['date']).date()
             return Reservation(**document)
         return None
 
