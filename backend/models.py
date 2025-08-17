@@ -1,0 +1,133 @@
+from pydantic import BaseModel, Field, validator
+from typing import List, Optional, Dict, Any
+from datetime import datetime, date, time
+import uuid
+from enum import Enum
+
+class ReservationStatus(str, Enum):
+    pending = "pending"
+    confirmed = "confirmed"
+    cancelled = "cancelled"
+
+class MenuCategory(str, Enum):
+    entrees = "entrees"
+    plats = "plats"  
+    desserts = "desserts"
+    boissons = "boissons"
+
+class GalleryCategory(str, Enum):
+    plats = "plats"
+    desserts = "desserts"
+    entrees = "entrees"
+    ambiance = "ambiance"
+
+# Restaurant Models
+class Coordinates(BaseModel):
+    lat: float
+    lng: float
+
+class RestaurantInfo(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    slogan: str
+    description: str
+    story: str
+    address: str
+    phone: str
+    email: str
+    coordinates: Coordinates
+    opening_hours: Dict[str, str]
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+# Menu Models
+class MenuItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    category: MenuCategory
+    nom: str
+    description: str
+    prix: str
+    available: bool = True
+    order_index: int = 0
+
+class MenuItemCreate(BaseModel):
+    category: MenuCategory
+    nom: str
+    description: str
+    prix: str
+    available: bool = True
+    order_index: int = 0
+
+# Gallery Models  
+class GalleryItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    src: str
+    alt: str
+    category: GalleryCategory
+    order_index: int = 0
+    visible: bool = True
+
+class GalleryItemCreate(BaseModel):
+    src: str
+    alt: str
+    category: GalleryCategory
+    order_index: int = 0
+    visible: bool = True
+
+# Reservation Models
+class ReservationCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=50)
+    email: str = Field(..., regex=r'^[^@]+@[^@]+\.[^@]+$')
+    phone: Optional[str] = Field(None, max_length=20)
+    date: date = Field(...)
+    time: str = Field(..., regex=r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$')
+    guests: int = Field(..., ge=1, le=10)
+    message: Optional[str] = Field(None, max_length=500)
+
+    @validator('date')
+    def validate_future_date(cls, v):
+        if v < date.today():
+            raise ValueError('Reservation date must be in the future')
+        return v
+
+    @validator('time')  
+    def validate_time_format(cls, v):
+        try:
+            # Parse time to ensure it's valid
+            time.fromisoformat(v + ":00")
+        except ValueError:
+            raise ValueError('Invalid time format. Use HH:MM format')
+        return v
+
+class Reservation(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    email: str
+    phone: Optional[str] = None
+    date: date
+    time: str
+    guests: int
+    message: Optional[str] = None
+    status: ReservationStatus = ReservationStatus.pending
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class ReservationResponse(BaseModel):
+    success: bool
+    message: str
+    reservation_id: Optional[str] = None
+
+# Response Models for Frontend
+class MenuResponse(BaseModel):
+    entrees: List[MenuItem]
+    plats: List[MenuItem]
+    desserts: List[MenuItem]
+    boissons: List[MenuItem]
+
+class BoissonItem(BaseModel):
+    nom: str
+    description: str
+    prix: str
+
+class BoissonCategory(BaseModel):
+    categorie: str
+    items: List[BoissonItem]
