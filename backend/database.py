@@ -42,6 +42,10 @@ class DatabaseManager:
         cursor = reservations_collection.find().sort("created_at", -1)
         reservations = []
         async for document in cursor:
+            # Convert date string back to date object if needed
+            if isinstance(document.get('date'), str):
+                from datetime import datetime
+                document['date'] = datetime.fromisoformat(document['date']).date()
             reservations.append(Reservation(**document))
         return reservations
 
